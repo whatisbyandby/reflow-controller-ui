@@ -1,4 +1,4 @@
-import type { SerialOptions, ReflowData, SerialDataCallback, ProfilesMessage, ProfilesCallback, ActiveProfileMessage, ActiveProfileCallback } from '../types/serial';
+import type { SerialOptions, ReflowData, SerialDataCallback, ProfilesCallback, ActiveProfileCallback, RawLogCallback } from '../types/serial';
 
 class SerialService {
   private port: SerialPort | null = null;
@@ -8,6 +8,7 @@ class SerialService {
   private dataCallback: SerialDataCallback | null = null;
   private profilesCallback: ProfilesCallback | null = null;
   private activeProfileCallback: ActiveProfileCallback | null = null;
+  private rawLogCallback: RawLogCallback | null = null;
 
   async requestPort(): Promise<SerialPort> {
     if (!navigator.serial) {
@@ -76,7 +77,12 @@ class SerialService {
 
         for (const line of lines) {
           if (line.trim()) {
-            this.parseData(line.trim());
+            const trimmedLine = line.trim();
+            // Send raw log to callback if registered
+            if (this.rawLogCallback) {
+              this.rawLogCallback(trimmedLine);
+            }
+            this.parseData(trimmedLine);
           }
         }
       }
@@ -89,25 +95,35 @@ class SerialService {
     try {
       const parsed = JSON.parse(line);
 
-      // Check if this is a profiles message
-      if ('profiles' in parsed && Array.isArray(parsed.profiles)) {
-        const profilesMessage = parsed as ProfilesMessage;
+      // Check if this is a ProfileList message (new format)
+      if ('ProfileList' in parsed && Array.isArray(parsed.ProfileList)) {
         if (this.profilesCallback) {
-          this.profilesCallback(profilesMessage.profiles);
+          this.profilesCallback(parsed.ProfileList);
         }
         return;
       }
 
-      // Check if this is an active profile message
-      if ('active_profile' in parsed && parsed.active_profile) {
-        const activeProfileMessage = parsed as ActiveProfileMessage;
+      // Check if this is an ActiveProfile message (new format)
+      if ('ActiveProfile' in parsed && parsed.ActiveProfile) {
         if (this.activeProfileCallback) {
-          this.activeProfileCallback(activeProfileMessage.active_profile);
+          this.activeProfileCallback(parsed.ActiveProfile);
         }
         return;
       }
 
-      // Otherwise treat as reflow data
+      // Check if this is a StateUpdate message (new format)
+      if ('StateUpdate' in parsed && parsed.StateUpdate) {
+        const data = parsed.StateUpdate as ReflowData;
+        // Add timestamp when data is received
+        data.timestamp = Date.now();
+
+        if (this.dataCallback) {
+          this.dataCallback(data);
+        }
+        return;
+      }
+
+      // Otherwise treat as reflow data (legacy format)
       const data = parsed as ReflowData;
       // Add timestamp when data is received
       data.timestamp = Date.now();
@@ -125,8 +141,15 @@ class SerialService {
       throw new Error('Serial port is not connected');
     }
 
+    // For WRITE_PROFILE commands, ensure JSON is minified with no newlines
+    let processedCommand = command;
+    if (command.startsWith('WRITE_PROFILE ')) {
+      // Remove any internal newlines or extra whitespace from the JSON part
+      processedCommand = command.replace(/\s+/g, ' ');
+    }
+
     const encoder = new TextEncoder();
-    await this.writer.write(encoder.encode(command + '\n'));
+    await this.writer.write(encoder.encode(processedCommand + '\n'));
   }
 
   setDataCallback(callback: SerialDataCallback): void {
@@ -139,6 +162,10 @@ class SerialService {
 
   setActiveProfileCallback(callback: ActiveProfileCallback): void {
     this.activeProfileCallback = callback;
+  }
+
+  setRawLogCallback(callback: RawLogCallback): void {
+    this.rawLogCallback = callback;
   }
 
   isConnected(): boolean {

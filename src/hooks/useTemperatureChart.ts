@@ -49,12 +49,19 @@ export const useTemperatureChart = (data: ReflowData | null) => {
       };
 
       setChartData(prevData => {
-        // Stop adding new samples if we already have 500 samples
-        if (prevData.length >= 500) {
-          return prevData;
-        }
+        const isPIDTuneMode = data.status.toLowerCase() === 'pid_tune';
 
-        return [...prevData, newDataPoint];
+        if (isPIDTuneMode) {
+          // In PID Tune mode, keep only the last 500 readings
+          const updatedData = [...prevData, newDataPoint];
+          return updatedData.slice(-500);
+        } else {
+          // In normal mode, stop adding new samples if we already have 500 samples
+          if (prevData.length >= 500) {
+            return prevData;
+          }
+          return [...prevData, newDataPoint];
+        }
       });
     } else if (data?.status.toLowerCase() === 'idle' && chartData.length > 0) {
       // Clear chart data when returning to idle state

@@ -68,9 +68,18 @@ export interface ProfileStep {
   step_name: string;
   set_temperature: number;
   target_time: number;
+  step_time: number;
+  max_rate: number;
+  is_cooling: boolean;
+  has_fan: boolean;
 }
 
 export interface ActiveProfile {
+  name: string;
+  steps: ProfileStep[];
+}
+
+export interface ReflowProfile {
   name: string;
   steps: ProfileStep[];
 }
@@ -82,3 +91,4 @@ export interface ActiveProfileMessage {
 export type SerialDataCallback = (data: ReflowData) => void;
 export type ProfilesCallback = (profiles: string[]) => void;
 export type ActiveProfileCallback = (profile: ActiveProfile) => void;
+export type RawLogCallback = (line: string) => void;

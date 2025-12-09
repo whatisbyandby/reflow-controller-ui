@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Modal, Stack, Group, Text, Slider, Button } from '@mantine/core';
 
 interface PIDEditorModalProps {
   isOpen: boolean;
@@ -30,8 +31,6 @@ export const PIDEditorModal: React.FC<PIDEditorModalProps> = ({
     }
   }, [isOpen, currentKp, currentKi, currentKd]);
 
-  if (!isOpen) return null;
-
   const handleSend = async () => {
     await onSend(pidKp, pidKi, pidKd);
     onClose();
@@ -46,146 +45,93 @@ export const PIDEditorModal: React.FC<PIDEditorModalProps> = ({
   };
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.7)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
+    <Modal
+      opened={isOpen}
+      onClose={handleCancel}
+      title="Edit PID Parameters"
+      size="lg"
+      styles={{
+        title: {
+          color: '#9effff',
+          fontSize: '1.5rem',
+          fontWeight: 600,
+        },
       }}
-      onClick={handleCancel}
     >
-      <div
-        style={{
-          backgroundColor: '#122738',
-          borderRadius: '8px',
-          border: '1px solid #0d3a58',
-          width: '500px',
-          maxWidth: '90vw',
-          padding: '2rem',
-          boxShadow: '0 8px 16px rgba(0, 0, 0, 0.5)',
-          position: 'relative',
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Close button */}
-        <button
-          onClick={handleCancel}
-          style={{
-            position: 'absolute',
-            top: '1rem',
-            right: '1rem',
-            width: '32px',
-            height: '32px',
-            backgroundColor: 'transparent',
-            border: 'none',
-            color: '#ff628c',
-            fontSize: '24px',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            lineHeight: '1',
-          }}
-        >
-          ×
-        </button>
-
-        {/* Header */}
-        <h2 style={{ margin: '0 0 1.5rem 0', color: '#9effff' }}>Edit PID Parameters</h2>
-
+      <Stack gap="xl">
         {/* Kp Slider */}
-        <div style={{ marginBottom: '1.5rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-            <label style={{ color: '#5fb3d4', fontWeight: '600' }}>Kp (Proportional)</label>
-            <span style={{ color: '#d6deeb', fontWeight: 'bold', fontSize: '1.2rem' }}>{pidKp.toFixed(1)}</span>
-          </div>
-          <input
-            type="range"
-            min="0"
-            max="20"
-            step="0.1"
+        <Stack gap="xs">
+          <Group justify="space-between">
+            <Text c="cyan.2" fw={600}>Kp (Proportional)</Text>
+            <Text c="dark.0" fw={700} size="xl">{pidKp.toFixed(1)}</Text>
+          </Group>
+          <Slider
             value={pidKp}
-            onChange={(e) => setPidKp(parseFloat(e.target.value))}
-            style={{ width: '100%', accentColor: '#5fb3d4' }}
+            onChange={setPidKp}
+            min={0}
+            max={20}
+            step={0.1}
+            color="cyan"
+            marks={[
+              { value: 0, label: '0' },
+              { value: 10, label: '10' },
+              { value: 20, label: '20' },
+            ]}
           />
-        </div>
+        </Stack>
 
         {/* Ki Slider */}
-        <div style={{ marginBottom: '1.5rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-            <label style={{ color: '#5fb3d4', fontWeight: '600' }}>Ki (Integral)</label>
-            <span style={{ color: '#d6deeb', fontWeight: 'bold', fontSize: '1.2rem' }}>{pidKi.toFixed(2)}</span>
-          </div>
-          <input
-            type="range"
-            min="0.00"
-            max="1.00"
-            step="0.01"
+        <Stack gap="xs">
+          <Group justify="space-between">
+            <Text c="cyan.2" fw={600}>Ki (Integral)</Text>
+            <Text c="dark.0" fw={700} size="xl">{pidKi.toFixed(2)}</Text>
+          </Group>
+          <Slider
             value={pidKi}
-            onChange={(e) => setPidKi(parseFloat(e.target.value))}
-            style={{ width: '100%', accentColor: '#5fb3d4' }}
+            onChange={setPidKi}
+            min={0}
+            max={1}
+            step={0.01}
+            color="cyan"
+            marks={[
+              { value: 0, label: '0' },
+              { value: 0.5, label: '0.5' },
+              { value: 1, label: '1' },
+            ]}
           />
-        </div>
+        </Stack>
 
         {/* Kd Slider */}
-        <div style={{ marginBottom: '2rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-            <label style={{ color: '#5fb3d4', fontWeight: '600' }}>Kd (Derivative)</label>
-            <span style={{ color: '#d6deeb', fontWeight: 'bold', fontSize: '1.2rem' }}>{pidKd.toFixed(1)}</span>
-          </div>
-          <input
-            type="range"
-            min="0"
-            max="5"
-            step="0.1"
+        <Stack gap="xs">
+          <Group justify="space-between">
+            <Text c="cyan.2" fw={600}>Kd (Derivative)</Text>
+            <Text c="dark.0" fw={700} size="xl">{pidKd.toFixed(1)}</Text>
+          </Group>
+          <Slider
             value={pidKd}
-            onChange={(e) => setPidKd(parseFloat(e.target.value))}
-            style={{ width: '100%', accentColor: '#5fb3d4' }}
+            onChange={setPidKd}
+            min={0}
+            max={5}
+            step={0.1}
+            color="cyan"
+            marks={[
+              { value: 0, label: '0' },
+              { value: 2.5, label: '2.5' },
+              { value: 5, label: '5' },
+            ]}
           />
-        </div>
+        </Stack>
 
         {/* Buttons */}
-        <div style={{ display: 'flex', gap: '1rem' }}>
-          <button
-            onClick={handleSend}
-            style={{
-              flex: 1,
-              padding: '0.75rem',
-              backgroundColor: '#a5ff90',
-              color: '#122738',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontSize: '1rem',
-              fontWeight: '600',
-            }}
-          >
-            Send PID Values
-          </button>
-          <button
-            onClick={handleCancel}
-            style={{
-              padding: '0.75rem 1.5rem',
-              backgroundColor: '#5a6c74',
-              color: '#d6deeb',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontSize: '1rem',
-              fontWeight: '600',
-            }}
-          >
+        <Group justify="flex-end" gap="md" mt="md">
+          <Button onClick={handleCancel} variant="subtle" color="gray">
             Cancel
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+          <Button onClick={handleSend} color="green.4">
+            Send PID Values
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
   );
 };

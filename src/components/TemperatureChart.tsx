@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -29,9 +29,10 @@ ChartJS.register(
 interface TemperatureChartProps {
   data: TemperatureDataPoint[];
   activeProfile?: ActiveProfile | null;
+  status?: string;
 }
 
-export const TemperatureChart: React.FC<TemperatureChartProps> = ({ data, activeProfile }) => {
+export const TemperatureChart: React.FC<TemperatureChartProps> = ({ data, activeProfile, status }) => {
   const chartRef = useRef<ChartJS<'line'>>(null);
   const [showAnalysis, setShowAnalysis] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
@@ -70,6 +71,23 @@ export const TemperatureChart: React.FC<TemperatureChartProps> = ({ data, active
     document.body.removeChild(link);
   };
 
+  const isPIDTuneMode = status?.toLowerCase() === 'pid_tune';
+
+  // Calculate dynamic x-axis range for PID Tune mode
+  let xMin = 0;
+  let xMax = 500;
+
+  if (isPIDTuneMode && data.length > 0) {
+    const latestTime = data[data.length - 1].processTime / 1000;
+    const oldestTime = data[0].processTime / 1000;
+    const timeRange = latestTime - oldestTime;
+
+    if (timeRange > 0) {
+      xMin = oldestTime;
+      xMax = latestTime;
+    }
+  }
+
   const options = {
     responsive: true,
     maintainAspectRatio: false,
@@ -92,8 +110,8 @@ export const TemperatureChart: React.FC<TemperatureChartProps> = ({ data, active
           text: 'Time (seconds)',
           color: '#5fb3d4'
         },
-        min: 0,
-        max: 500,
+        min: xMin,
+        max: xMax,
         grid: {
           color: '#0d3a58'
         },
@@ -156,8 +174,21 @@ export const TemperatureChart: React.FC<TemperatureChartProps> = ({ data, active
     },
   ];
 
-  // Add profile curve if available
-  if (activeProfile) {
+  // In PID Tune mode, show target temperature in green
+  if (isPIDTuneMode) {
+    datasets.push({
+      label: 'Set Temperature',
+      data: data.map(point => ({ x: point.processTime / 1000, y: point.targetTemp })),
+      borderColor: '#22c55e',
+      backgroundColor: 'rgba(34, 197, 94, 0.1)',
+      borderWidth: 2,
+      fill: false,
+      tension: 0.1,
+    });
+  }
+
+  // Add profile curve if available (only in non-PID-Tune mode)
+  if (activeProfile && !isPIDTuneMode) {
     const profileData = convertProfileToChartData(activeProfile);
     datasets.push({
       label: `Profile: ${activeProfile.name}`,
